@@ -1,0 +1,1869 @@
+<!DOCTYPE html>
+<html lang="de" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Vegan Hypertrophie Planner</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+          },
+          colors: {
+            slatebg: '#0f172a',
+            cardbg: '#1e293b',
+            cardborder: '#334155',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Clean dark scrollbar & tap highlights */
+    * { -webkit-tap-highlight-color: transparent; }
+    body {
+      background-color: #090e1a;
+      color: #f8fafc;
+      font-family: Inter, system-ui, -apple-system, sans-serif;
+      overscroll-behavior-y: none;
+    }
+    .app-shell {
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: 100vh;
+      background-color: #0f172a;
+      box-shadow: 0 0 40px rgba(0, 0, 0, 0.6);
+      position: relative;
+      padding-bottom: 88px;
+    }
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+    /* Time input styling for dark mode */
+    input[type="time"]::-webkit-calendar-picker-indicator {
+      filter: invert(0.8);
+      cursor: pointer;
+    }
+    .anchor-card {
+      transition: transform 0.15s ease, border-color 0.2s ease, background-color 0.2s ease;
+    }
+    .active-glow {
+      box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.5), 0 8px 24px -6px rgba(16, 185, 129, 0.2);
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+  <div class="app-shell flex flex-col">
+    <!-- TOP HEADER -->
+    <header class="sticky top-0 z-30 bg-slate-900/95 backdrop-blur-md border-b border-slate-800 px-4 py-3">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-emerald-500/20 text-emerald-400 text-sm font-bold border border-emerald-500/30">🌱</span>
+            <h1 class="text-base font-bold tracking-tight text-white leading-tight">Vegan Hypertrophie</h1>
+          </div>
+          <p id="header-date" class="text-[11px] text-slate-400 mt-0.5 font-medium"></p>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button id="btn-jump-active" onclick="scrollToActiveAnchor()" class="hidden px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-xs font-semibold transition">
+            ↓ Jetzt
+          </button>
+          <button onclick="openResetModal()" title="Tag zurücksetzen" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-medium transition">
+            ↺ Neu
+          </button>
+        </div>
+      </div>
+
+      <!-- MACRO SUMMARY BAR (Visible on Heute tab) -->
+      <div id="macro-header-bar" class="mt-3">
+        <div class="grid grid-cols-4 gap-1.5 text-center">
+          <div class="bg-slate-800/80 rounded-lg py-1.5 px-1.5 border border-slate-700/60">
+            <div class="text-[10px] uppercase tracking-wider text-slate-400">Kalorien</div>
+            <div id="sum-kcal" class="text-[11px] font-bold text-white tabular-nums mt-0.5">0 / 3.500</div>
+            <div class="h-1 bg-slate-900 rounded-full overflow-hidden mt-1">
+              <div id="bar-kcal" class="h-full bg-white rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+          <div class="bg-slate-800/80 rounded-lg py-1.5 px-1.5 border border-slate-700/60">
+            <div class="text-[10px] uppercase tracking-wider text-emerald-400">Protein</div>
+            <div id="sum-p" class="text-[11px] font-bold text-emerald-300 tabular-nums mt-0.5">0 / 145 g</div>
+            <div class="h-1 bg-slate-900 rounded-full overflow-hidden mt-1">
+              <div id="bar-p" class="h-full bg-emerald-400 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+          <div class="bg-slate-800/80 rounded-lg py-1.5 px-1.5 border border-slate-700/60">
+            <div class="text-[10px] uppercase tracking-wider text-amber-400">Carbs</div>
+            <div id="sum-c" class="text-[11px] font-bold text-amber-300 tabular-nums mt-0.5">0 / 528 g</div>
+            <div class="h-1 bg-slate-900 rounded-full overflow-hidden mt-1">
+              <div id="bar-c" class="h-full bg-amber-400 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+          <div class="bg-slate-800/80 rounded-lg py-1.5 px-1.5 border border-slate-700/60">
+            <div class="text-[10px] uppercase tracking-wider text-violet-400">Fett</div>
+            <div id="sum-f" class="text-[11px] font-bold text-violet-300 tabular-nums mt-0.5">0 / 90 g</div>
+            <div class="h-1 bg-slate-900 rounded-full overflow-hidden mt-1">
+              <div id="bar-f" class="h-full bg-violet-400 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+        <!-- Progress bar -->
+        <div class="mt-2 flex items-center gap-2">
+          <div class="flex-1 h-1.5 bg-slate-800 rounded-full overflow-hidden">
+            <div id="progress-bar-fill" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <span id="progress-text" class="text-[10px] font-semibold text-slate-400 tabular-nums">Noch 3.500 kcal · 0/0 Anker</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- MAIN CONTENT AREA -->
+    <main class="flex-1 px-4 pt-4 pb-6 space-y-4">
+      <!-- ==================== TAB 1: HEUTE ==================== -->
+      <section id="tab-heute" class="space-y-4">
+        <!-- QUICK SETUP CARD (Collapsible) -->
+        <div class="bg-slate-800/90 border border-slate-700/80 rounded-2xl overflow-hidden">
+          <button onclick="toggleSetup()" class="w-full px-4 py-3 flex items-center justify-between text-left hover:bg-slate-800 transition">
+            <div class="flex items-center gap-2">
+              <span class="text-sm">⚙️</span>
+              <div>
+                <div class="text-xs font-bold text-white uppercase tracking-wide">Tages-Setup</div>
+                <div id="setup-summary-line" class="text-[11px] text-slate-400 mt-0.5"></div>
+              </div>
+            </div>
+            <span id="setup-chevron" class="text-slate-400 text-xs font-semibold px-2 py-1 rounded-md bg-slate-900/60">Ausklappen</span>
+          </button>
+
+          <div id="setup-body" class="px-4 pb-4 pt-1 border-t border-slate-700/60 space-y-3.5">
+            <!-- Day Type -->
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Tagestyp</label>
+              <div class="grid grid-cols-2 gap-2">
+                <button onclick="setDayType('training')" id="btn-day-training" class="py-2.5 px-3 rounded-xl text-xs font-bold border transition text-center">
+                  🏋️ Trainingstag<br><span class="text-[10px] font-normal opacity-80">3.500 kcal</span>
+                </button>
+                <button onclick="setDayType('rest')" id="btn-day-rest" class="py-2.5 px-3 rounded-xl text-xs font-bold border transition text-center">
+                  🛋️ Ruhetag<br><span class="text-[10px] font-normal opacity-80">3.250 kcal</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Wake & Sleep Times -->
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label for="input-wake" class="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">1. Mahlzeit (Jetzt)</label>
+                <input id="input-wake" type="time" onchange="updateField('wakeTime', this.value)" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm font-semibold text-white focus:outline-none focus:border-emerald-500" />
+              </div>
+              <div>
+                <label for="input-sleep" class="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">Schlafenszeit</label>
+                <input id="input-sleep" type="time" onchange="updateField('sleepTime', this.value)" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm font-semibold text-white focus:outline-none focus:border-violet-500" />
+              </div>
+            </div>
+
+            <!-- Training-only options -->
+            <div id="training-options" class="space-y-3.5 pt-1 border-t border-slate-700/50">
+              <!-- Workout Start -->
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Trainingsstart (2 h Einheit)</label>
+                <div class="grid grid-cols-3 gap-1.5 mb-2">
+                  <button onclick="setWorkoutStart('11:00')" id="btn-wo-1100" class="py-2 px-2 rounded-xl text-xs font-semibold border transition">11:00 Früh</button>
+                  <button onclick="setWorkoutStart('14:00')" id="btn-wo-1400" class="py-2 px-2 rounded-xl text-xs font-semibold border transition">14:00 Std</button>
+                  <button onclick="setWorkoutStart('17:00')" id="btn-wo-1700" class="py-2 px-2 rounded-xl text-xs font-semibold border transition">17:00 Spät</button>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="text-[11px] text-slate-400">Eigene Zeit:</span>
+                  <input id="input-wo" type="time" onchange="updateField('workoutStart', this.value)" class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-sm font-semibold text-white focus:outline-none focus:border-amber-500" />
+                </div>
+              </div>
+
+              <!-- Mensa Status -->
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Mensa-Status</label>
+                <div class="grid grid-cols-2 gap-1.5">
+                  <button onclick="updateField('mensa', 'none')" id="btn-mensa-none" class="py-2 px-2.5 rounded-xl text-xs font-semibold border transition text-left">Keine Mensa</button>
+                  <button onclick="updateField('mensa', 'standard')" id="btn-mensa-standard" class="py-2 px-2.5 rounded-xl text-xs font-semibold border transition text-left">Standard</button>
+                  <button onclick="updateField('mensa', 'heavy')" id="btn-mensa-heavy" class="py-2 px-2.5 rounded-xl text-xs font-semibold border transition text-left">Schwer &amp; fettig</button>
+                  <button onclick="updateField('mensa', 'small')" id="btn-mensa-small" class="py-2 px-2.5 rounded-xl text-xs font-semibold border transition text-left">Klein &amp; leicht</button>
+                </div>
+                <!-- Sub-toggle for Mensa amino acid profile -->
+                <div id="mensa-type-wrap" class="hidden mt-2 bg-slate-900/70 p-2.5 rounded-xl border border-slate-700/60">
+                  <div class="text-[11px] text-slate-400 mb-1.5 font-medium">Was war die Basis in der Mensa?</div>
+                  <div class="grid grid-cols-2 gap-1.5">
+                    <button onclick="updateField('mensaType', 'grain')" id="btn-mtype-grain" class="py-1.5 px-2 rounded-lg text-xs font-semibold border transition">🌾 Getreidelastig</button>
+                    <button onclick="updateField('mensaType', 'legume')" id="btn-mtype-legume" class="py-1.5 px-2 rounded-lg text-xs font-semibold border transition">🫘 Hülsenfrüchte</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Commute -->
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Heimfahrt nach Training</label>
+                <div class="grid grid-cols-2 gap-2">
+                  <button onclick="updateField('commute', 'home')" id="btn-commute-home" class="py-2 px-2.5 rounded-xl text-xs font-semibold border transition">🏠 Direkt (&lt;30 Min.)</button>
+                  <button onclick="updateField('commute', 'bridge')" id="btn-commute-bridge" class="py-2 px-2.5 rounded-xl text-xs font-semibold border transition">🚆 1 Std. Heimfahrt</button>
+                </div>
+              </div>
+
+              <!-- Back-to-Back Toggle -->
+              <label class="flex items-center justify-between gap-3 bg-slate-900/70 p-3 rounded-xl border border-slate-700/60 cursor-pointer">
+                <div>
+                  <div class="text-xs font-bold text-white">Back-to-Back Training</div>
+                  <div class="text-[11px] text-slate-400">Morgen früh wieder Training (weniger als 18 Std. Pause)</div>
+                </div>
+                <input id="toggle-b2b" type="checkbox" onchange="updateField('backToBack', this.checked)" class="w-5 h-5 accent-amber-500 rounded cursor-pointer" />
+              </label>
+            </div>
+
+            <button onclick="toggleSetup(true)" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs uppercase tracking-wider transition shadow-lg shadow-emerald-500/20">
+              Plan anwenden &amp; einklappen
+            </button>
+          </div>
+        </div>
+
+        <!-- CAFFEINE TRAFFIC LIGHT BANNER -->
+        <div id="caffeine-banner" class="hidden rounded-2xl p-3.5 border text-xs leading-relaxed"></div>
+
+        <!-- RUCKSACK PACKLISTE (Collapsible) -->
+        <div id="backpack-card" class="hidden bg-slate-800/80 border border-slate-700/80 rounded-2xl overflow-hidden">
+          <button onclick="toggleBackpack()" class="w-full px-4 py-3 flex items-center justify-between text-left hover:bg-slate-800 transition">
+            <div class="flex items-center gap-2">
+              <span class="text-sm">🎒</span>
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-bold text-white uppercase tracking-wide">Rucksack-Box</span>
+                  <span id="backpack-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">0/0</span>
+                </div>
+                <div class="text-[11px] text-slate-400">Ungekühlt für Bus, Uni &amp; Studio einpacken</div>
+              </div>
+            </div>
+            <span id="backpack-chevron" class="text-slate-400 text-xs font-semibold">▼</span>
+          </button>
+          <div id="backpack-body" class="hidden px-4 pb-3.5 pt-2 border-t border-slate-700/60 space-y-2 text-xs text-slate-200"></div>
+        </div>
+
+        <!-- ANCHOR TIMELINE -->
+        <div id="timeline-container" class="space-y-3"></div>
+      </section>
+
+      <!-- ==================== TAB 2: SUPPLEMENTS ==================== -->
+      <section id="tab-supps" class="hidden space-y-4">
+        <div class="bg-slate-800/90 border border-slate-700/80 rounded-2xl p-4">
+          <div class="flex items-center justify-between mb-1">
+            <h2 class="text-sm font-bold text-white">Täglicher Supplement-Stack</h2>
+            <span id="supp-progress-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">0/0</span>
+          </div>
+          <p class="text-xs text-slate-400">Abhakbar pro Tag. Basis-Supplements gelten an Trainings- &amp; Ruhetagen unverändert.</p>
+        </div>
+
+        <div id="supps-list" class="space-y-2.5"></div>
+
+        <!-- Lab & Micronutrient Box -->
+        <div class="bg-slate-800/60 border border-slate-700/70 rounded-2xl p-4 space-y-2 text-xs text-slate-300">
+          <div class="font-bold text-white flex items-center gap-1.5">🧪 Blutwerte &amp; Alltagstipps</div>
+          <p><strong class="text-amber-300">Eisen:</strong> Nur nach Bluttest supplementieren. Eisenreiche Lebensmittel am besten morgens mit Vitamin C kombinieren und Kaffee oder Tee erst 1 Std. später trinken.</p>
+          <p><strong class="text-emerald-300">Calcium, B2 &amp; Cholin:</strong> Gut abgedeckt über calciumangereicherte Pflanzendrinks, festen Tofu, Mineralwasser und Hefeflocken.</p>
+          <p class="text-slate-400 pt-1 border-t border-slate-700/60"><strong>Check-up (nach ca. 3 Monaten, dann 1x jährlich):</strong> Vitamin B12 (Holo-TC), Vitamin D, Ferritin, Schilddrüse (TSH), Selen und Zink.</p>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: BIBLIOTHEK ==================== -->
+      <section id="tab-bib" class="hidden space-y-3">
+        <div class="sticky top-[70px] z-20 bg-slate-900/95 backdrop-blur-md pb-2 pt-1 space-y-2">
+          <input id="bib-search" type="text" oninput="renderLibrary()" placeholder="Zutat suchen (z. B. Tofu, Malto, Leucin, Eisen)..." class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-emerald-500" />
+          <div class="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar" id="bib-filters"></div>
+        </div>
+        <div id="bib-list" class="space-y-2.5"></div>
+      </section>
+    </main>
+
+    <!-- FIXED BOTTOM NAVIGATION -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] z-40 bg-slate-900/95 backdrop-blur-md border-t border-slate-800 px-2 py-2 grid grid-cols-3 gap-1">
+      <button onclick="switchTab('heute')" id="nav-heute" class="flex flex-col items-center justify-center py-1.5 rounded-xl transition">
+        <span class="text-lg leading-none">📅</span>
+        <span class="text-[11px] font-semibold mt-1">Plan</span>
+      </button>
+      <button onclick="switchTab('supps')" id="nav-supps" class="flex flex-col items-center justify-center py-1.5 rounded-xl transition">
+        <span class="text-lg leading-none">💊</span>
+        <span class="text-[11px] font-semibold mt-1">Supps</span>
+      </button>
+      <button onclick="switchTab('bib')" id="nav-bib" class="flex flex-col items-center justify-center py-1.5 rounded-xl transition">
+        <span class="text-lg leading-none">📚</span>
+        <span class="text-[11px] font-semibold mt-1">Zutaten</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- CUSTOM RESET MODAL (No browser confirm/alert) -->
+  <div id="reset-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-800 border border-slate-700 rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-2xl">
+      <div>
+        <h3 class="text-base font-bold text-white">Tag zurücksetzen?</h3>
+        <p class="text-xs text-slate-300 mt-1">Die 1. Mahlzeit wird auf die aktuelle Uhrzeit gesetzt und alle heute abgehakten Anker, getrackten Lebensmittel und Rucksack-Items werden geleert.</p>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <button onclick="closeResetModal()" class="py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-semibold transition">Abbrechen</button>
+        <button onclick="confirmResetDay()" class="py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold transition">Ja, zurücksetzen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FOOD TRACKER / LOG MODAL -->
+  <div id="log-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-slate-800 border-t sm:border border-slate-700 rounded-t-3xl sm:rounded-2xl max-w-[480px] w-full max-h-[88vh] flex flex-col shadow-2xl overflow-hidden">
+      <!-- Modal Header -->
+      <div class="px-4 py-3.5 border-b border-slate-700/80 flex items-center justify-between gap-2 shrink-0">
+        <div>
+          <h3 id="log-modal-title" class="text-sm font-bold text-white">Lebensmittel tracken</h3>
+          <p id="log-modal-sub" class="text-[11px] text-slate-400 mt-0.5"></p>
+        </div>
+        <button onclick="closeLogModal()" class="w-8 h-8 rounded-full bg-slate-900/80 hover:bg-slate-700 text-slate-300 text-sm font-bold flex items-center justify-center transition">✕</button>
+      </div>
+
+      <!-- Mode 1: Picker from existing FOOD_LIBRARY -->
+      <div id="log-picker-view" class="hidden flex-1 flex flex-col min-h-0 p-4 space-y-3">
+        <div>
+          <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Ziel-Anker</label>
+          <select id="picker-anchor-select" onchange="logModalState.anchorId = this.value" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs font-semibold text-white focus:outline-none focus:border-emerald-500"></select>
+        </div>
+        <input id="picker-search" type="text" oninput="renderPickerList()" placeholder="Aus deinen Zutaten suchen..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-emerald-500" />
+        <div id="picker-list" class="flex-1 overflow-y-auto space-y-1.5 pr-1"></div>
+      </div>
+
+      <!-- Mode 2: Amount Input & Live Macro Preview -->
+      <div id="log-amount-view" class="hidden p-4 space-y-4 overflow-y-auto">
+        <div>
+          <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Anker</label>
+          <select id="log-anchor-select" onchange="logModalState.anchorId = this.value" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs font-semibold text-white focus:outline-none focus:border-emerald-500"></select>
+        </div>
+
+        <!-- Quantity input -->
+        <div class="bg-slate-900/80 border border-slate-700/80 rounded-2xl p-3.5 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-slate-300">Menge (<span id="log-unit-label">g</span>)</span>
+            <button id="btn-fill-remaining" onclick="applyRecommendedAmount()" class="hidden text-[11px] font-bold px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/25 transition">
+              Ziel auffüllen
+            </button>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="adjustLogAmount(-10)" class="w-11 h-11 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold text-base transition">−10</button>
+            <input id="log-amount-input" type="number" inputmode="decimal" min="1" step="1" oninput="onLogAmountInput(this.value)" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl py-2.5 px-3 text-center text-lg font-extrabold text-white tabular-nums focus:outline-none focus:border-emerald-500" />
+            <button onclick="adjustLogAmount(10)" class="w-11 h-11 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold text-base transition">+10</button>
+          </div>
+          <!-- Quick presets -->
+          <div id="log-quick-presets" class="flex flex-wrap gap-1.5 justify-center"></div>
+        </div>
+
+        <!-- Live Macro Preview -->
+        <div class="grid grid-cols-4 gap-1.5 text-center">
+          <div class="bg-slate-900/90 rounded-xl py-2 px-1 border border-slate-700/70">
+            <div class="text-[10px] text-slate-400">kcal</div>
+            <div id="prev-kcal" class="text-sm font-extrabold text-white tabular-nums">0</div>
+          </div>
+          <div class="bg-slate-900/90 rounded-xl py-2 px-1 border border-emerald-500/25">
+            <div class="text-[10px] text-emerald-400">Protein</div>
+            <div id="prev-p" class="text-sm font-extrabold text-emerald-300 tabular-nums">0 g</div>
+          </div>
+          <div class="bg-slate-900/90 rounded-xl py-2 px-1 border border-amber-500/25">
+            <div class="text-[10px] text-amber-400">Carbs</div>
+            <div id="prev-c" class="text-sm font-extrabold text-amber-300 tabular-nums">0 g</div>
+          </div>
+          <div class="bg-slate-900/90 rounded-xl py-2 px-1 border border-violet-500/25">
+            <div class="text-[10px] text-violet-400">Fett</div>
+            <div id="prev-f" class="text-sm font-extrabold text-violet-300 tabular-nums">0 g</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button id="btn-log-back" onclick="backToPickerOrClose()" class="py-3 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-semibold transition">Abbrechen</button>
+          <button onclick="saveLogEntry()" class="py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold uppercase tracking-wider transition shadow-lg shadow-emerald-500/20">Speichern</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. DATA: ZUTATEN-BIBLIOTHEK (ABSCHNITT 6 + 2 & 3)
+    // =========================================================================
+    const FOOD_LIBRARY = [
+      // KATEGORIE A: PROTEINE
+      { id: 'soy_iso', cat: 'A', name: 'Soja-Proteinisolat (Pulver)', unit: 'g', p: 86, c: 2, f: 1, leu: 7.0, note: 'Vollwertig, schnell verdaulich, praktisch fett- und ballaststofffrei.', slots: ['4a', 'patch_grain', 'patch_legume', '2b_emergency', '1_early'] },
+      { id: 'pea_rice_iso', cat: 'A', name: 'Erbsen-Reis-Isolat-Mix (70:30)', unit: 'g', p: 80, c: 4, f: 2, leu: 6.2, note: 'Ausgewogene Kombination aus Erbse und Reis, sehr gut verträglich.', slots: ['4a', 'patch_grain', 'patch_legume', '2a', '1_early'] },
+      { id: 'potato_iso', cat: 'A', name: 'Kartoffel-Proteinisolat (Pulver)', unit: 'g', p: 80, c: 2, f: 1, leu: 6.7, note: 'Hochwertiges pflanzliches Isolat mit starkem Aminosäuren-Profil.', slots: ['4a', 'patch_grain', 'patch_legume'] },
+      { id: 'tvp', cat: 'A', name: 'Sojagranulat / -schnetzel (TVP, trocken)', unit: 'g', p: 51, c: 20, f: 1, leu: 3.9, note: 'Extrem proteinreich, sehr fettarm und perfekt vor oder nach dem Training.', slots: ['2a', '1_early', '4_home', '4b'] },
+      { id: 'seitan', cat: 'A', name: 'Seitan (zubereitet)', unit: 'g', p: 24.7, c: 4, f: 1.5, leu: 2.0, note: 'Sehr fett- und ballaststoffarm. Am besten mit Soja oder Hülsenfrüchten kombinieren.', slots: ['2a', '1_early', '4_home'] },
+      { id: 'tempeh', cat: 'A', name: 'Tempeh (fermentiertes Soja)', unit: 'g', p: 20, c: 7, f: 10, leu: 1.35, note: 'Durch Fermentation besonders bekömmlich, liefert auch gesunde Fette.', slots: ['1_full', '4b', 'rest'] },
+      { id: 'tofu_firm', cat: 'A', name: 'Fester Tofu (mit Calciumsulfat)', unit: 'g', p: 16, c: 2, f: 8, leu: 1.3, note: 'Starkes Protein und tolle Calcium-Quelle. Kurz aufs Etikett schauen.', slots: ['1_full', '2a', '4b', '4_home', 'rest'] },
+      { id: 'mycoprotein', cat: 'A', name: 'Mykoprotein (Pilzprotein, rein vegan)', unit: 'g', p: 13, c: 4, f: 3, leu: 1.0, note: 'Sehr hochwertiges Protein, aber ballaststoffreich – nicht kurz vor dem Training.', slots: ['1_full', '4b', 'rest'] },
+      { id: 'edamame', cat: 'A', name: 'Edamame (geschält, gegart)', unit: 'g', p: 11.9, c: 9, f: 5, leu: 0.95, note: 'Vollwertig und reich an wertvollen Mikronährstoffen.', slots: ['1_full', '4b', 'rest'] },
+      { id: 'lupin', cat: 'A', name: 'Süßlupinen-Flocken / -Schrot (trocken)', unit: 'g', p: 40, c: 12, f: 7, leu: 2.9, note: 'Hohe Proteindichte, ideal kombiniert mit Getreide.', slots: ['1_full', '4b', 'rest'] },
+      { id: 'lentils_dry', cat: 'A', name: 'Rote / Braune Linsen (trocken)', unit: 'g', p: 24.6, c: 53, f: 1.1, leu: 2.0, note: 'Super Eisen- und Zinkquelle, ideal mit Getreide. Nicht kurz vor dem Training.', slots: ['1_full', '4b', 'rest'] },
+      { id: 'yeast', cat: 'A', name: 'Hefeflocken', unit: 'g', p: 47, c: 15, f: 4, leu: 3.0, defaultGrams: 20, fixedPortion: '15–20 g (Topping)', note: 'Konzentrierter Vitamin-B2- und Protein-Booster zum Drüberstreuen.', slots: ['1_full', '4b', 'rest'] },
+      { id: 'huel_black', cat: 'A', name: 'Huel Black Edition', unit: 'g', p: 44.4, c: 18.9, f: 20, kcal100: 444.4, leu: 3.4, defaultGrams: 90, fixedPortion: '90 g in 500 ml Wasser', note: 'Exklusiv vorm Schlafen! Nur koffeinfreie Sorten wählen (kein Matcha oder Coffee Caramel).', slots: ['5'] },
+
+      // KATEGORIE B: SCHNELLE KOHLENHYDRATE (2b = nur echt transportable Optionen!)
+      { id: 'hbcd', cat: 'B', name: 'Cluster Dextrin (HBCD) im Shaker', unit: 'g', p: 0, c: 98, f: 0, note: 'Extrem magenfreundlich, kaum süß, perfekt für unterwegs und im Training.', slots: ['3', '2b', '4a'] },
+      { id: 'malto', cat: 'B', name: 'Maltodextrin im Shaker', unit: 'g', p: 0, c: 95, f: 0, note: 'Günstig, 0 g Fett und Ballaststoffe. Top für Bus, Training und Heimfahrt.', slots: ['3', '2b', '4a'] },
+      { id: 'fructose', cat: 'B', name: 'Fruktose / Haushaltszucker (Mix)', unit: 'g', p: 0, c: 100, f: 0, note: 'Ergänzt Maltodextrin im Mix für schnelle Energie und schnelle Speicherfüllung.', slots: ['3', '4a'] },
+      { id: 'white_rice', cat: 'B', name: 'Weißer Reis (Jasmin/Basmati, gegart)', unit: 'g', p: 2.7, c: 28, f: 0.3, note: 'Kaum Ballaststoffe, extrem leicht verdaulich vor und nach dem Training.', slots: ['2a', '1_early', '4_home', '4b'] },
+      { id: 'rice_flour', cat: 'B', name: 'Weißes Reismehl / Instant-Reisflocken', unit: 'g', p: 7, c: 80, f: 0.5, note: 'Schnell zubereitet, quasi fett- und ballaststofffrei, liegt nicht schwer im Magen.', slots: ['2a', '1_early', '4_home'] },
+      { id: 'rice_cakes', cat: 'B', name: 'Reiswaffeln / Maiswaffeln', unit: 'g', p: 7, c: 82, f: 2, pieceLabel: 'Stück', pieceGrams: 9, note: 'Ultraleicht für Bus oder Auto, kaum Fett und einfach abzählbar.', slots: ['2b', '4a'] },
+      { id: 'dates', cat: 'B', name: 'Medjool-Datteln (entsteint)', unit: 'g', p: 1.8, c: 75, f: 0.2, pieceLabel: 'Stück', pieceGrams: 20, note: 'Kompakte, schnelle Energie mit Kalium – perfekt zum Mitnehmen.', slots: ['2b', '4a'] },
+      { id: 'banana', cat: 'B', name: 'Reife Bananen', unit: 'g', p: 1.1, c: 23, f: 0.3, pieceLabel: 'Stück', pieceGrams: 115, note: 'Leicht verdaulich, kaliumreich und ungekühlt super transportabel.', slots: ['2b', '4a', '1_early'] },
+      { id: 'raisins', cat: 'B', name: 'Rosinen / Sultaninen', unit: 'g', p: 3, c: 79, f: 0.5, note: 'Lange haltbar und viel Energie bei sehr wenig Volumen im Rucksack.', slots: ['2b', '4a'] },
+      { id: 'juice', cat: 'B', name: 'Fruchtsaft (gern mit Calcium)', unit: 'ml', p: 0.5, c: 10, f: 0, note: 'Flüssige Energie ohne Sättigungsgefühl; morgens super mit Eisen-Lebensmitteln.', slots: ['2b', '4a', '1_full', '1_early'] },
+
+      // KATEGORIE C: KOMPLEXE KOHLENHYDRATE
+      { id: 'oats', cat: 'C', name: 'Haferflocken (trocken)', unit: 'g', p: 13, c: 67, f: 7, note: 'Energiedicht, reich an Eisen und Zink. Wegen der Ballaststoffe lieber nicht kurz vor dem Training.', slots: ['1_full', '4b', 'rest'] },
+      { id: 'pasta_white', cat: 'C', name: 'Helle Pasta (gegart)', unit: 'g', p: 5.8, c: 30, f: 0.9, note: 'Gute Energiequelle mit weniger Ballaststoffen als Vollkorn – super vor dem Training.', slots: ['2a', '1_early', '4_home'] },
+      { id: 'pasta_whole', cat: 'C', name: 'Vollkorn-Pasta (gegart)', unit: 'g', p: 5.3, c: 30, f: 1.2, note: 'Sättigend und reich an Mineralstoffen für abends und Ruhetage.', slots: ['4b', 'rest'] },
+      { id: 'quinoa', cat: 'C', name: 'Quinoa (gegart)', unit: 'g', p: 4.4, c: 21, f: 1.9, note: 'Gutes Aminosäuren-Profil, reich an Magnesium, Eisen und Zink.', slots: ['1_full', '4b', 'rest'] },
+      { id: 'buckwheat', cat: 'C', name: 'Buchweizen / Hirse (trocken)', unit: 'g', p: 13, c: 71, f: 3.4, note: 'Glutenfrei und mineralstoffreich (besonders Hirse liefert viel Eisen).', slots: ['1_full', '4b', 'rest'] },
+      { id: 'sweet_potato', cat: 'C', name: 'Süßkartoffeln / Kartoffeln (gegart)', unit: 'g', p: 2, c: 21, f: 0.1, note: 'Sehr kaliumreich, macht aber schnell satt – im Aufbau maßvoll kombinieren.', slots: ['4b', 'rest'] },
+      { id: 'sourdough', cat: 'C', name: 'Vollkorn-Sauerteigbrot', unit: 'g', p: 8, c: 45, f: 1.5, note: 'Durch Sauerteig besonders gut bekömmlich für Eisen- und Zinkaufnahme.', slots: ['1_full', 'rest'] },
+
+      // KATEGORIE D: GESUNDE KALORIENREICHE FETTE
+      { id: 'olive_oil', cat: 'D', name: 'Olivenöl / Rapsöl', unit: 'g', p: 0, c: 0, f: 100, note: 'Einfachste, volumenfreie Kalorienquelle zum Drübergeben.', slots: ['1_full', '4b', '4_home', 'rest'] },
+      { id: 'flax_oil', cat: 'D', name: 'Leinöl (kaltgepresst)', unit: 'g', p: 0, c: 0, f: 100, note: 'Pflanzliches Omega-3 (ergänzt Algenöl, ersetzt es aber nicht).', slots: ['1_full', '4b', 'rest'] },
+      { id: 'almond_butter', cat: 'D', name: 'Mandelmus (100%)', unit: 'g', p: 21, c: 6, f: 55.5, note: 'Reich an Vitamin E, Calcium und Magnesium.', slots: ['1_full', '4b', 'rest'] },
+      { id: 'peanut_butter', cat: 'D', name: 'Erdnussmus (100%, smooth)', unit: 'g', p: 25.1, c: 12, f: 50.4, note: 'Preiswert, sehr protein- und energiedicht.', slots: ['1_full', '4b', 'rest'] },
+      { id: 'cashew_butter', cat: 'D', name: 'Cashewmus (100%)', unit: 'g', p: 17.6, c: 22, f: 49.4, note: 'Besonders leicht verdaulicher Kalorien-Booster mit wenig Ballaststoffen.', slots: ['1_full', '4b', '4_home', 'rest'] },
+      { id: 'tahini', cat: 'D', name: 'Tahini / Sesammus (100%)', unit: 'g', p: 17.5, c: 10, f: 51, note: 'Starke Calcium-, Eisen- und Zinkquelle.', slots: ['1_full', '4b', 'rest'] },
+      { id: 'walnuts', cat: 'D', name: 'Walnüsse', unit: 'g', p: 15, c: 7, f: 65, note: 'Gesunde Fette und pflanzliches Omega-3.', slots: ['1_full', '4b', 'rest'] },
+      { id: 'pumpkin_seeds', cat: 'D', name: 'Kürbiskerne (geschält)', unit: 'g', p: 30.2, c: 5, f: 49, note: 'Top-Quelle für Zink, Eisen und Protein.', slots: ['1_full', '4b', 'rest'] },
+      { id: 'hemp_seeds', cat: 'D', name: 'Hanfsamen (geschält)', unit: 'g', p: 33, c: 5, f: 49, note: 'Sehr proteinreich, mild-nussig und leicht verdaulich.', slots: ['1_full', '4b', 'rest'] },
+      { id: 'avocado', cat: 'D', name: 'Avocado', unit: 'g', p: 2, c: 2, f: 15, note: 'Kaliumreich, cremig und gut bekömmlich.', slots: ['1_full', '4b', '4_home', 'rest'] },
+
+      // KATEGORIE E: TRANSPORTABEL (für Bibliothek)
+      { id: 'soydrink_pack', cat: 'E', name: 'Ca-Sojadrink (kleines 250–330 ml Pack)', unit: 'ml', p: 3.3, c: 2.5, f: 1.8, defaultGrams: 300, fixedPortion: 'ca. 300 ml (1 Pack · ~10 g Protein)', note: 'Ungeöffnet ungekühlt haltbar – perfekt für unterwegs.', slots: ['4a'] }
+    ];
+
+    const SUPPLEMENTS_DATA = [
+      { id: 'creatine', name: 'Kreatin-Monohydrat', dose: '3–5 g täglich (ohne Pause)', timing: 'Nach dem Training mit Carbs (Ruhetag beliebig)', badge: 'Pflicht', color: 'emerald', desc: 'Füllt die bei veganer Kost niedrigeren Kreatinspeicher zuverlässig auf – stark für Kraft und Muskelaufbau.' },
+      { id: 'b12', name: 'Vitamin B12', dose: '50–100 µg täglich', timing: 'Beliebige Tageszeit', badge: 'Pflicht', color: 'emerald', desc: 'Huel allein reicht nicht aus. Keine Spirulina- oder Chlorella-Produkte nutzen.' },
+      { id: 'omega3', name: 'Omega-3 (Algenöl)', dose: '1.500–2.000 mg EPA + DHA', timing: 'Zu einer fetthaltigen Mahlzeit (morgens oder abends)', badge: 'Hohe Prio', color: 'sky', desc: 'Unterstützt Regeneration und Schlafqualität, da Huel kein EPA/DHA enthält.' },
+      { id: 'vitd3', name: 'Vitamin D3 (vegan)', dose: '1.000–2.000 IE täglich', timing: 'Mit etwas Fett (Oktober–April Pflicht)', badge: 'Saisonal', color: 'amber', desc: 'Lieber täglich moderat statt hoher Wochen-Megadosen.' },
+      { id: 'iodine', name: 'Jod + Jodsalz', dose: '100 µg täglich + jodiertes Salz', timing: 'Täglich', badge: 'Gezielt', color: 'violet', desc: 'Wichtig für die Schilddrüse. Keine ungenauen Algen- oder Kelptabletten.' },
+      { id: 'selenium', name: 'Selen (Natriumselenit)', dose: '30–40 µg täglich', timing: 'Täglich', badge: 'Gezielt', color: 'violet', desc: 'Schließt die Lücke genau und sicherer als schwankende Paranüsse.' },
+      { id: 'zinc', name: 'Zink (optional)', dose: '5–6,5 mg bei Bedarf', timing: 'Getrennt von Eisen und viel Calcium einnehmen', badge: 'Optional', color: 'slate', desc: 'Unterstützt Immunsystem und Regeneration.' },
+      { id: 'electrolytes', name: 'Elektrolyte & Citrullin (Trainingstag)', dose: 'Salz im Training + optional 6–8 g Citrullin-Malat', timing: 'Citrullin 60 Min. vor dem Training (koffeinfrei)', badge: 'Training', color: 'amber', desc: 'Salz hält Kraft und Fokus über 2 Stunden stabil. Citrullin ist die perfekte späte Alternative zu Koffein.' }
+    ];
+
+    // =========================================================================
+    // 2. STATE & LOCALSTORAGE (ZWEI-ZUSTANDS-LOGIK)
+    // =========================================================================
+    const STORAGE_KEY = 'vhp_state_v1';
+    let state = null;
+    let currentTab = 'heute';
+    let currentBibCat = 'ALL';
+    let backpackOpen = false;
+    let expandedAnchors = {};
+    let logModalState = {
+      mode: 'amount', // 'picker' | 'amount'
+      anchorId: null,
+      foodId: null,
+      editUid: null,
+      grams: 100,
+      recommendedGrams: null,
+      cameFromPicker: false
+    };
+
+    // Standard-Schätzwerte für Mensa-Gerichte direkt aus dem PDF-Protokoll (Abschnitt 4 & 5)
+    const MENSA_ESTIMATES = {
+      standard: { name: 'Mensa-Portion (Standard-Schätzung)', p: 15, c: 85, f: 15, kcal: 535 },
+      heavy: { name: 'Mensa-Portion (Schwer & fettig)', p: 15, c: 95, f: 28, kcal: 692 },
+      small: { name: 'Mensa-Portion (Klein & leicht)', p: 12, c: 60, f: 10, kcal: 378 }
+    };
+
+    function getTodayStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function getNowTimeStr() {
+      const d = new Date();
+      return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+
+    function timeToMins(str) {
+      if (!str || !str.includes(':')) return 0;
+      const [h, m] = str.split(':').map(Number);
+      return (h || 0) * 60 + (m || 0);
+    }
+
+    function minsToTime(mins) {
+      const norm = ((Math.round(mins) % 1440) + 1440) % 1440;
+      const h = Math.floor(norm / 60);
+      const m = norm % 60;
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    }
+
+    function loadState() {
+      const today = getTodayStr();
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.date === today) {
+            state = parsed;
+            if (!state.logs) state.logs = {};
+            if (!state.checkedBackpack) state.checkedBackpack = {};
+            return;
+          }
+        }
+      } catch (e) {
+        console.error('Storage load error', e);
+      }
+      // New day: auto-fetch current time as wakeTime (Anker 1)
+      state = {
+        date: today,
+        dayType: 'training',
+        wakeTime: getNowTimeStr(),
+        sleepTime: '23:00',
+        workoutStart: '14:00',
+        mensa: 'none',
+        mensaType: 'grain',
+        commute: 'home',
+        backToBack: false,
+        setupCollapsed: false,
+        checkedAnchors: {},
+        checkedBackpack: {},
+        checkedSupps: {},
+        logs: {}
+      };
+      saveState();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.error('Storage save error', e);
+      }
+    }
+
+    // =========================================================================
+    // 3. DETERMINISTISCHE REGEL-ENGINE (BLUEPRINT ABSCHNITT 3–5)
+    // =========================================================================
+    function buildPlan(s) {
+      const wakeM = timeToMins(s.wakeTime);
+      let sleepM = timeToMins(s.sleepTime);
+      if (sleepM <= wakeM) sleepM += 1440;
+      const preSleepM = sleepM - 45;
+
+      // -------------------- RUHETAG --------------------
+      if (s.dayType === 'rest') {
+        const span = Math.max(240, preSleepM - wakeM);
+        const step = Math.round(span / 3);
+        return {
+          scenarioLabel: 'Ruhetag',
+          totals: { kcal: 3250, p: 145, c: 455, f: 95 },
+          caffeine: null,
+          anchors: [
+            {
+              id: 'r_1',
+              timeM: wakeM,
+              tag: 'Anker 1',
+              title: 'Frühstück (Morgen-Anker)',
+              accent: 'emerald',
+              p: 35, c: 145, f: 25,
+              fiber: '12–16 g',
+              slotKeys: ['1_full', 'rest'],
+              notes: [
+                'Morgens ideal für eisenreiche Lebensmittel mit etwas Vitamin C. Kaffee oder Tee erst 1 Std. später trinken.',
+                'Vitamin D3 und Omega-3 passen direkt zu den gesunden Fetten.'
+              ]
+            },
+            {
+              id: 'r_2',
+              timeM: wakeM + step,
+              tag: 'Anker 2',
+              title: 'Mittagessen (Aufbau)',
+              accent: 'emerald',
+              p: 35, c: 150, f: 26,
+              fiber: '12–16 g',
+              slotKeys: ['rest'],
+              notes: [
+                'Komplexe Kohlenhydrate, vollwertiges Protein und Gemüse für ruhige Regeneration.'
+              ]
+            },
+            {
+              id: 'r_3',
+              timeM: wakeM + step * 2,
+              tag: 'Anker 3',
+              title: 'Abendessen (Speicher füllen)',
+              accent: 'emerald',
+              p: 35, c: 143, f: 26,
+              fiber: '12–16 g',
+              slotKeys: ['4b', 'rest'],
+              notes: [
+                'Füllt die Glykogenspeicher entspannt für die nächste Einheit auf.'
+              ]
+            },
+            {
+              id: 'r_5',
+              timeM: preSleepM,
+              tag: 'Anker 5',
+              title: 'Vorm Schlafen (Huel Black)',
+              accent: 'violet',
+              p: 40, c: 17, f: 18,
+              fiber: 'ca. 8 g',
+              slotKeys: ['5'],
+              notes: [
+                '30–60 Min. vorm Schlafen: 90 g Huel Black in 500 ml Wasser.',
+                'Nur koffeinfreie Sorten wählen (kein Matcha Latte oder Coffee Caramel).'
+              ]
+            }
+          ]
+        };
+      }
+
+      // -------------------- TRAININGSTAG --------------------
+      let woStartM = timeToMins(s.workoutStart);
+      if (woStartM < wakeM - 60) woStartM += 1440;
+      const woEndM = woStartM + 120;
+      const gapToWo = woStartM - wakeM;
+      const isMergedEarly = gapToWo <= 210; // <= 3,5 Std. bis Training
+      const isLate = woStartM >= 960; // ab 16:00 Uhr
+      const scenarioLabel = isMergedEarly ? 'Frühtraining' : (isLate ? 'Spättraining' : 'Standard');
+
+      // Koffein-Ampel (ca. 60 Min. vor Training gegen Schlafenszeit)
+      const caffTimeM = woStartM - 60;
+      const hoursBeforeSleep = (sleepM - caffTimeM) / 60;
+      const hoursFmt = Math.max(0, hoursBeforeSleep).toFixed(1).replace('.', ',');
+      let caffeine;
+      if (hoursBeforeSleep >= 13.0) {
+        caffeine = {
+          level: 'green',
+          title: 'Koffein-Ampel: Grün (bis ~200 mg möglich)',
+          text: `Genug Abstand zum Schlafen (${hoursFmt} Std.). Eine moderate Dosis etwa 60 Min. vor dem Training stört den Schlaf nicht.`,
+          short: '🟢 Koffein bis ~200 mg (ca. 60 Min. vorher) ok'
+        };
+      } else if (hoursBeforeSleep >= 8.8) {
+        caffeine = {
+          level: 'yellow',
+          title: 'Koffein-Ampel: Gelb (max. ~100–130 mg)',
+          text: `Abstand zum Schlafen liegt bei ${hoursFmt} Std. Nur eine kleine Dosis nutzen oder koffeinfrei mit Citrullin-Malat trainieren.`,
+          short: '🟡 Maximal kleine Koffein-Dosis (~100 mg) oder Citrullin'
+        };
+      } else {
+        caffeine = {
+          level: 'red',
+          title: 'Koffein-Ampel: Rot – besser koffeinfrei',
+          text: `Nur noch ${hoursFmt} Std. bis zum Schlafen. Koffein verkürzt jetzt den Tiefschlaf – lieber koffeinfrei auf Citrullin-Malat setzen.`,
+          short: '🔴 Koffeinfrei trainieren (Schlafschutz) – optional Citrullin'
+        };
+      }
+
+      // Mensa-Regler
+      let primerC = 45;
+      if (s.mensa === 'heavy') primerC = 35;
+      if (s.mensa === 'small') primerC = 65;
+
+      const mensaPostCAdj = s.mensa === 'small' ? 40 : (s.mensa === 'heavy' ? -40 : 0);
+      const mensaPostFAdj = s.mensa === 'heavy' ? -15 : (s.mensa === 'small' ? 5 : 0);
+      const patchTip = s.mensaType === 'grain'
+        ? 'Bei getreidelastiger Mensa ca. 26 g Soja-Isolat oder 28 g Erbsen-Reis-Mix (~22 g Protein) ergänzen.'
+        : 'Bei hülsenfruchtlastiger Mensa ca. 28 g Erbsen-Reis-Mix (~22 g Protein) ergänzen.';
+
+      const anchors = [];
+
+      // ANKER 1 & 2a
+      if (isMergedEarly) {
+        const earlyC = s.backToBack ? 145 : 130;
+        const earlyF = s.backToBack ? 10 : 12;
+        anchors.push({
+          id: 't_1_2a',
+          timeM: wakeM,
+          tag: 'Anker 1+2a',
+          title: 'Frühstück & Pre-Workout Basis',
+          accent: 'emerald',
+          p: 35, c: earlyC, f: earlyF, fPrefix: '≤ ',
+          fiber: '≤ 8 g',
+          slotKeys: ['1_early', '2a'],
+          notes: [
+            'Leicht verdaulich starten, weil dein Training bald beginnt – wenig Fett und wenig Ballaststoffe.',
+            s.backToBack
+              ? 'Back-to-Back aktiv: Extra leichte Carbs für volle Speicher, Fette holst du nachmittags nach.'
+              : 'Das eingesparte Fett holst du entspannt nachmittags und abends nach. Gut vortrinken!'
+          ]
+        });
+      } else {
+        const mornC = isLate ? 135 : 130;
+        const mornF = isLate ? 30 : 25;
+        anchors.push({
+          id: 't_1',
+          timeM: wakeM,
+          tag: 'Anker 1',
+          title: 'Frühstück (Morgen-Anker)',
+          accent: 'emerald',
+          p: 35, c: mornC, f: mornF,
+          fiber: '10–14 g',
+          slotKeys: ['1_full'],
+          notes: [
+            'Bestes Fenster für eisenreiche Lebensmittel mit etwas Vitamin C (Kaffee oder Tee erst 1 Std. später).',
+            'Vitamin D3 und Omega-3 am besten direkt zu den Fetten einnehmen.'
+          ]
+        });
+
+        const preTimeM = Math.max(wakeM + 120, woStartM - (s.mensa === 'heavy' ? 180 : 150));
+        const preC = isLate ? 135 : 130;
+        if (s.mensa !== 'none') {
+          anchors.push({
+            id: 't_2a',
+            timeM: preTimeM,
+            tag: 'Anker 2a',
+            title: 'Mensa + Protein-Patch',
+            accent: 'amber',
+            fromBackpack: true,
+            p: 35, c: preC, f: s.mensa === 'heavy' ? 25 : 15, fPrefix: s.mensa === 'heavy' ? 'ca. ' : '≤ ',
+            fiber: '≤ 8 g',
+            slotKeys: [s.mensaType === 'grain' ? 'patch_grain' : 'patch_legume', '2a'],
+            notes: [
+              patchTip,
+              s.mensa === 'heavy'
+                ? 'Bei schwerer Mensa 2,5–3,5 Std. Abstand zum Training lassen – abends wird etwas Fett gekürzt.'
+                : (s.mensa === 'small'
+                  ? 'Kleine Portion wird über den größeren Primer und mehr Carbs am Abend ausgeglichen.'
+                  : 'Mensa als Basis nutzen und mit dem Isolat aus der Rucksack-Box vollwertig machen.')
+            ]
+          });
+        } else {
+          anchors.push({
+            id: 't_2a',
+            timeM: preTimeM,
+            tag: 'Anker 2a',
+            title: 'Pre-Workout Basis',
+            accent: 'amber',
+            p: 35, c: preC, f: 15, fPrefix: '≤ ',
+            fiber: '≤ 8 g',
+            slotKeys: ['2a'],
+            notes: [
+              '2 bis 3 Stunden vor Trainingsstart essen, damit der Magen beim Start wieder frei ist.',
+              'Leichte Kohlenhydrate wählen, Fett niedrig halten und ausreichend trinken.'
+            ]
+          });
+        }
+      }
+
+      // ANKER 2b: PRE-WORKOUT PRIMER (IMMER RUCKSACK-BOX)
+      anchors.push({
+        id: 't_2b',
+        timeM: woStartM - 35,
+        tag: 'Anker 2b',
+        title: 'Pre-Workout Primer (Bus / Auto)',
+        accent: 'amber',
+        fromBackpack: true,
+        p: 0, c: primerC, f: 3, fPrefix: '≤ ',
+        fiber: '≤ 2 g',
+        slotKeys: ['2b'],
+        caffeineShort: caffeine.short,
+        notes: [
+          s.mensa === 'heavy'
+            ? 'Nach der schweren Mensa am besten nur flüssige Carbs trinken – schont den Magen.'
+            : 'Schnelle Energie für unterwegs, 30–45 Min. vor Start mit 300–400 ml Wasser und einer Prise Salz.'
+        ]
+      });
+
+      // ANKER 3: INTRA-WORKOUT
+      anchors.push({
+        id: 't_3',
+        timeM: woStartM,
+        tag: 'Anker 3',
+        title: 'Intra-Workout (2 Std. Training)',
+        accent: 'amber',
+        fromBackpack: true,
+        p: 0, c: 80, f: 0,
+        fiber: '0 g',
+        slotKeys: ['3'],
+        notes: [
+          'Alle 10–15 Min. trinken: ca. 84 g Maltodextrin oder 82 g Cluster Dextrin + 3 g Salz in 1,5–2 L Wasser.',
+          'Hält Kraft, Fokus und Volumen über die vollen 2 Stunden stabil.'
+        ]
+      });
+
+      // ANKER 4: POST-WORKOUT
+      const usedCBeforePost = (isMergedEarly ? (s.backToBack ? 145 : 130) : (isLate ? 270 : 260)) + primerC + 80;
+      const remPostC = Math.max(60, 528 - 17 - usedCBeforePost + (isMergedEarly ? 0 : mensaPostCAdj));
+
+      if (isMergedEarly) {
+        const bridgeC = 75;
+        const eveningC = Math.max(80, remPostC - bridgeC);
+        const eveningF = s.backToBack ? 15 : 53;
+        anchors.push({
+          id: 't_4a',
+          timeM: woEndM + 5,
+          tag: 'Anker 4a',
+          title: 'Post-Workout Bridge (Sofort)',
+          accent: 'emerald',
+          fromBackpack: true,
+          p: 35, c: bridgeC, f: 5, fPrefix: '≤ ',
+          fiber: '≤ 3 g',
+          slotKeys: ['4a'],
+          notes: [
+            'Direkt nach dem Training mit 3–5 g Kreatin, 500–700 ml Wasser und einer Prise Salz.',
+            'Kein Huel Black hier – schnell verdauliches Isolat plus schnelle Carbs starten die Erholung sofort.'
+          ]
+        });
+        anchors.push({
+          id: 't_4b',
+          timeM: Math.min(preSleepM - 150, woEndM + 150),
+          tag: 'Anker 4b',
+          title: 'Nachmittag & Abendessen',
+          accent: 'emerald',
+          p: 35, c: eveningC, f: eveningF, fPrefix: s.backToBack ? '≤ ' : '',
+          fiber: '12–18 g',
+          slotKeys: ['4b', '4_home'],
+          notes: [
+            s.backToBack
+              ? 'Back-to-Back aktiv: Fett heute Abend begrenzen, damit die Glykogenspeicher maximal voll werden.'
+              : 'Gern auf 1 bis 2 entspannte Mahlzeiten aufteilen – hier holst du gesunde Fette und Gemüse nach.'
+          ]
+        });
+      } else if (s.commute === 'bridge') {
+        const bridgeC = s.backToBack ? 75 : (isLate ? 65 : 70);
+        const homeC = Math.max(35, remPostC - bridgeC);
+        const homeF = s.backToBack ? 10 : Math.max(10, (isLate ? 20 : 25) + mensaPostFAdj);
+        anchors.push({
+          id: 't_4a',
+          timeM: woEndM + 5,
+          tag: 'Anker 4a',
+          title: 'Post-Workout Bridge (Heimfahrt)',
+          accent: 'emerald',
+          fromBackpack: true,
+          p: 30, c: bridgeC, f: 5, fPrefix: '≤ ',
+          fiber: '≤ 3 g',
+          slotKeys: ['4a'],
+          notes: [
+            'Direkt in der Umkleide oder zu Fahrtbeginn – überbrückt die Heimfahrt ohne lange Proteinlücke.',
+            'Am besten direkt mit 3–5 g Kreatin, 500–700 ml Wasser und einer Prise Salz.'
+          ]
+        });
+        anchors.push({
+          id: 't_4b',
+          timeM: woEndM + 85,
+          tag: 'Anker 4b',
+          title: 'Abendessen zu Hause',
+          accent: 'emerald',
+          p: 5, c: homeC, f: homeF, fPrefix: s.backToBack ? '≤ ' : '',
+          fiber: '10–14 g',
+          slotKeys: ['4b'],
+          notes: [
+            s.backToBack
+              ? 'Back-to-Back aktiv: Fett heute Abend niedrig halten und auf leichte Carbs setzen.'
+              : 'Komplettiert entspannt die restlichen Carbs, gesunden Fette und Gemüse.'
+          ]
+        });
+      } else {
+        const postF = s.backToBack ? 15 : Math.max(10, (isLate ? 25 : 30) + mensaPostFAdj);
+        anchors.push({
+          id: 't_4',
+          timeM: woEndM + 30,
+          tag: 'Anker 4',
+          title: 'Post-Workout Mahlzeit',
+          accent: 'emerald',
+          p: 35, c: remPostC, f: postF, fPrefix: s.backToBack ? '≤ ' : '',
+          fiber: '8–12 g',
+          slotKeys: ['4_home', '4b'],
+          notes: [
+            s.backToBack
+              ? 'Back-to-Back aktiv: Sofort viele schnelle Carbs, 35 g Protein und maximal 15 g Fett.'
+              : 'Innerhalb von 20–45 Min. nach dem Training essen, gut nachtrinken und 3–5 g Kreatin mitnehmen.'
+          ]
+        });
+      }
+
+      // ANKER 5: PRE-SLEEP (HUEL BLACK EDITION)
+      anchors.push({
+        id: 't_5',
+        timeM: preSleepM,
+        tag: 'Anker 5',
+        title: 'Vorm Schlafen (Huel Black)',
+        accent: 'violet',
+        p: 40, c: 17, f: 18,
+        fiber: 'ca. 8 g',
+        slotKeys: ['5'],
+        notes: [
+          '30–60 Min. vorm Schlafen: 90 g Huel Black in 500 ml Wasser für die Regeneration über Nacht.',
+          'Nur koffeinfreie Sorten wählen (kein Matcha Latte oder Coffee Caramel).'
+        ]
+      });
+
+      return {
+        scenarioLabel,
+        totals: { kcal: 3500, p: 145, c: 528, f: 90 },
+        caffeine,
+        anchors
+      };
+    }
+
+    // =========================================================================
+    // 4. TRACKER CALCULATIONS & FOOD TIP MATCHING
+    // =========================================================================
+    function getFoodMacros(food, grams) {
+      const factor = (Number(grams) || 0) / 100;
+      const p = food.p * factor;
+      const c = food.c * factor;
+      const f = food.f * factor;
+      const kcal = food.kcal100 ? (food.kcal100 * factor) : (p * 4 + c * 4 + f * 9);
+      return {
+        kcal: Math.round(kcal),
+        p: Math.round(p * 10) / 10,
+        c: Math.round(c * 10) / 10,
+        f: Math.round(f * 10) / 10
+      };
+    }
+
+    function getLogEntryMacros(entry) {
+      if (entry.custom) {
+        return {
+          kcal: Math.round(entry.kcal || 0),
+          p: Math.round((entry.p || 0) * 10) / 10,
+          c: Math.round((entry.c || 0) * 10) / 10,
+          f: Math.round((entry.f || 0) * 10) / 10
+        };
+      }
+      const food = FOOD_LIBRARY.find(i => i.id === entry.foodId);
+      if (!food) return { kcal: 0, p: 0, c: 0, f: 0 };
+      return getFoodMacros(food, entry.grams);
+    }
+
+    function getAnchorLoggedTotals(anchorId) {
+      const entries = (state.logs && state.logs[anchorId]) ? state.logs[anchorId] : [];
+      return entries.reduce((acc, entry) => {
+        const m = getLogEntryMacros(entry);
+        acc.kcal += m.kcal;
+        acc.p += m.p;
+        acc.c += m.c;
+        acc.f += m.f;
+        return acc;
+      }, { kcal: 0, p: 0, c: 0, f: 0 });
+    }
+
+    function getDayLoggedTotals(plan) {
+      return plan.anchors.reduce((acc, a) => {
+        const t = getAnchorLoggedTotals(a.id);
+        acc.kcal += t.kcal;
+        acc.p += t.p;
+        acc.c += t.c;
+        acc.f += t.f;
+        return acc;
+      }, { kcal: 0, p: 0, c: 0, f: 0 });
+    }
+
+    function calcFoodGrams(foodId, macroField, target) {
+      const item = FOOD_LIBRARY.find(i => i.id === foodId);
+      if (!item || !item[macroField] || target <= 0) return 0;
+      return Math.max(5, Math.round((target / item[macroField]) * 100));
+    }
+
+    function formatWeighOption(foodId, macroField, target, shortName) {
+      const item = FOOD_LIBRARY.find(i => i.id === foodId);
+      if (!item) return '';
+      const g = calcFoodGrams(foodId, macroField, target);
+      if (item.pieceLabel && item.pieceGrams) {
+        const pcs = Math.max(1, Math.round(g / item.pieceGrams));
+        return `ca. ${g} ${item.unit} ${shortName} (≈ ${pcs} Stk.)`;
+      }
+      return `ca. ${g} ${item.unit} ${shortName}`;
+    }
+
+    function getTipsForAnchor(anchor, loggedTotals) {
+      const matched = FOOD_LIBRARY.filter(item =>
+        item.slots.some(sk => anchor.slotKeys.includes(sk))
+      );
+
+      const groups = [
+        { key: 'A', label: 'Protein-Ideen', target: anchor.p, macroField: 'p', macroName: 'Protein', color: 'text-emerald-400' },
+        { key: 'B', label: 'Schnelle Carbs', target: anchor.c, macroField: 'c', macroName: 'Carbs', color: 'text-amber-400' },
+        { key: 'C', label: 'Komplexe Carbs', target: anchor.c, macroField: 'c', macroName: 'Carbs', color: 'text-amber-300' },
+        { key: 'D', label: 'Gesunde Fette', target: anchor.f, macroField: 'f', macroName: 'Fett', color: 'text-violet-400' }
+      ];
+
+      return groups.map(g => {
+        const items = matched.filter(i => i.cat === g.key);
+        if (!items.length || (g.target <= 3 && g.key !== 'A')) return null;
+        const alreadyLogged = loggedTotals ? loggedTotals[g.macroField] : 0;
+        const remaining = Math.max(0, Math.round(g.target - alreadyLogged));
+        const effectiveTarget = (alreadyLogged > 0 && remaining > 0) ? remaining : g.target;
+        let statusHint = '';
+        if (alreadyLogged > 0 && g.target > 0) {
+          statusHint = remaining > 0 ? `noch ${remaining} g offen` : 'Ziel erreicht ✓';
+        }
+
+        return {
+          ...g,
+          statusHint,
+          items: items.map(item => {
+            let calcStr = '';
+            let suggestedGrams = item.defaultGrams || 100;
+
+            if (item.fixedPortion) {
+              calcStr = item.fixedPortion;
+              suggestedGrams = item.defaultGrams || 90;
+            } else if (effectiveTarget > 0 && item[g.macroField] > 0) {
+              const grams = Math.max(5, Math.round((effectiveTarget / item[g.macroField]) * 100));
+              suggestedGrams = grams;
+              if (item.pieceLabel && item.pieceGrams) {
+                const pcs = Math.max(1, Math.round(grams / item.pieceGrams));
+                calcStr = `ca. ${grams} ${item.unit} (≈ ${pcs} ${item.pieceLabel})`;
+              } else {
+                calcStr = `ca. ${grams} ${item.unit}`;
+              }
+            }
+            return { ...item, calcStr, suggestedGrams };
+          })
+        };
+      }).filter(Boolean);
+    }
+
+    // =========================================================================
+    // 5. RENDERING
+    // =========================================================================
+    function renderAll() {
+      // Header Date
+      const now = new Date();
+      document.getElementById('header-date').textContent = now.toLocaleDateString('de-DE', {
+        weekday: 'long', day: '2-digit', month: 'long'
+      });
+
+      const plan = buildPlan(state);
+      const dayTotals = getDayLoggedTotals(plan);
+
+      // Macro Header (Ist / Soll + Mini-Balken)
+      const kPct = Math.min(100, Math.round((dayTotals.kcal / plan.totals.kcal) * 100));
+      const pPct = Math.min(100, Math.round((dayTotals.p / plan.totals.p) * 100));
+      const cPct = Math.min(100, Math.round((dayTotals.c / plan.totals.c) * 100));
+      const fPct = Math.min(100, Math.round((dayTotals.f / plan.totals.f) * 100));
+
+      document.getElementById('sum-kcal').textContent = `${Math.round(dayTotals.kcal).toLocaleString('de-DE')} / ${plan.totals.kcal.toLocaleString('de-DE')}`;
+      document.getElementById('sum-p').textContent = `${Math.round(dayTotals.p)} / ${plan.totals.p} g`;
+      document.getElementById('sum-c').textContent = `${Math.round(dayTotals.c)} / ${plan.totals.c} g`;
+      document.getElementById('sum-f').textContent = `${Math.round(dayTotals.f)} / ${plan.totals.f} g`;
+
+      document.getElementById('bar-kcal').style.width = `${kPct}%`;
+      document.getElementById('bar-p').style.width = `${pPct}%`;
+      document.getElementById('bar-c').style.width = `${cPct}%`;
+      document.getElementById('bar-f').style.width = `${fPct}%`;
+
+      // Progress Bar (zeigt Kalorien-Fortschritt + Rest-Kalorien + Anker-Status)
+      const totalA = plan.anchors.length;
+      const doneA = plan.anchors.filter(a => state.checkedAnchors[a.id]).length;
+      const remKcal = plan.totals.kcal - Math.round(dayTotals.kcal);
+      const remLabel = remKcal >= 0
+        ? `Noch ${remKcal.toLocaleString('de-DE')} kcal`
+        : `+${Math.abs(remKcal).toLocaleString('de-DE')} kcal über Ziel`;
+
+      document.getElementById('progress-bar-fill').style.width = `${kPct}%`;
+      document.getElementById('progress-text').textContent = `${remLabel} · ${doneA}/${totalA} Anker`;
+
+      // Setup UI sync
+      renderSetupUI(plan);
+
+      // Caffeine Banner
+      const caffEl = document.getElementById('caffeine-banner');
+      if (plan.caffeine) {
+        caffEl.classList.remove('hidden');
+        const styles = {
+          green: 'bg-emerald-500/10 border-emerald-500/30 text-emerald-200',
+          yellow: 'bg-amber-500/10 border-amber-500/30 text-amber-200',
+          red: 'bg-red-500/10 border-red-500/30 text-red-200'
+        };
+        const icons = { green: '🟢', yellow: '🟡', red: '🔴' };
+        caffEl.className = `rounded-2xl p-3.5 border text-xs leading-relaxed ${styles[plan.caffeine.level]}`;
+        caffEl.innerHTML = `<div class="font-bold flex items-center gap-1.5 mb-0.5">${icons[plan.caffeine.level]} ${plan.caffeine.title}</div><div class="opacity-90">${plan.caffeine.text}</div>`;
+      } else {
+        caffEl.classList.add('hidden');
+      }
+
+      // Backpack Box
+      renderBackpack(plan);
+
+      // Timeline
+      renderTimeline(plan);
+
+      // Supplements & Library
+      renderSupplements();
+      renderLibrary();
+    }
+
+    function renderSetupUI(plan) {
+      const body = document.getElementById('setup-body');
+      const chev = document.getElementById('setup-chevron');
+      if (state.setupCollapsed) {
+        body.classList.add('hidden');
+        chev.textContent = 'Ändern';
+      } else {
+        body.classList.remove('hidden');
+        chev.textContent = 'Zuklappen';
+      }
+
+      const summaryParts = [
+        state.dayType === 'training' ? `🏋️ ${state.workoutStart} Uhr` : '🛋️ Ruhetag',
+        `1. Mahlzeit ${state.wakeTime}`,
+        state.dayType === 'training' && state.mensa !== 'none' ? `Mensa (${state.mensa})` : null,
+        state.dayType === 'training' && state.commute === 'bridge' ? '1h Heimfahrt' : null,
+        state.dayType === 'training' && state.backToBack ? 'Back-to-Back' : null
+      ].filter(Boolean);
+      document.getElementById('setup-summary-line').textContent = summaryParts.join(' · ');
+
+      // Active button classes
+      const activeEmerald = 'bg-emerald-500/20 border-emerald-500 text-emerald-300';
+      const activeAmber = 'bg-amber-500/20 border-amber-500 text-amber-300';
+      const inactive = 'bg-slate-900/70 border-slate-700 text-slate-400 hover:text-slate-200';
+
+      document.getElementById('btn-day-training').className = `py-2.5 px-3 rounded-xl text-xs font-bold border transition text-center ${state.dayType === 'training' ? activeEmerald : inactive}`;
+      document.getElementById('btn-day-rest').className = `py-2.5 px-3 rounded-xl text-xs font-bold border transition text-center ${state.dayType === 'rest' ? activeEmerald : inactive}`;
+
+      document.getElementById('input-wake').value = state.wakeTime;
+      document.getElementById('input-sleep').value = state.sleepTime;
+      document.getElementById('input-wo').value = state.workoutStart;
+      document.getElementById('toggle-b2b').checked = state.backToBack;
+
+      const trainOpts = document.getElementById('training-options');
+      if (state.dayType === 'training') {
+        trainOpts.classList.remove('hidden');
+      } else {
+        trainOpts.classList.add('hidden');
+      }
+
+      ['11:00', '14:00', '17:00'].forEach(t => {
+        const id = 'btn-wo-' + t.replace(':', '');
+        document.getElementById(id).className = `py-2 px-2 rounded-xl text-xs font-semibold border transition ${state.workoutStart === t ? activeAmber : inactive}`;
+      });
+
+      ['none', 'standard', 'heavy', 'small'].forEach(m => {
+        document.getElementById('btn-mensa-' + m).className = `py-2 px-2.5 rounded-xl text-xs font-semibold border transition text-left ${state.mensa === m ? activeAmber : inactive}`;
+      });
+
+      const mTypeWrap = document.getElementById('mensa-type-wrap');
+      if (state.mensa !== 'none') {
+        mTypeWrap.classList.remove('hidden');
+        document.getElementById('btn-mtype-grain').className = `py-1.5 px-2 rounded-lg text-xs font-semibold border transition ${state.mensaType === 'grain' ? activeAmber : inactive}`;
+        document.getElementById('btn-mtype-legume').className = `py-1.5 px-2 rounded-lg text-xs font-semibold border transition ${state.mensaType === 'legume' ? activeAmber : inactive}`;
+      } else {
+        mTypeWrap.classList.add('hidden');
+      }
+
+      document.getElementById('btn-commute-home').className = `py-2 px-2.5 rounded-xl text-xs font-semibold border transition ${state.commute === 'home' ? activeEmerald : inactive}`;
+      document.getElementById('btn-commute-bridge').className = `py-2 px-2.5 rounded-xl text-xs font-semibold border transition ${state.commute === 'bridge' ? activeEmerald : inactive}`;
+    }
+
+    function renderBackpack(plan) {
+      const card = document.getElementById('backpack-card');
+      const body = document.getElementById('backpack-body');
+      if (state.dayType !== 'training') {
+        card.classList.add('hidden');
+        return;
+      }
+      card.classList.remove('hidden');
+
+      const primerAnchor = plan.anchors.find(a => a.id === 't_2b');
+      const primerC = primerAnchor ? primerAnchor.c : 45;
+      const bridgeAnchor = plan.anchors.find(a => a.id === 't_4a');
+
+      const primerDesc = state.mensa === 'heavy'
+        ? `Ziel ${primerC} g Carbs (nach schwerer Mensa am besten flüssig + Prise Salz, 350 ml Wasser):`
+        : `Ziel ${primerC} g schnelle Carbs – 1 Option abwiegen (+ 1 g Salz & 350 ml Wasser):`;
+
+      const primerOptions = state.mensa === 'heavy'
+        ? [
+            formatWeighOption('malto', 'c', primerC, 'Maltodextrin'),
+            formatWeighOption('hbcd', 'c', primerC, 'Cluster Dextrin'),
+            formatWeighOption('juice', 'c', primerC, 'Fruchtsaft')
+          ]
+        : [
+            formatWeighOption('malto', 'c', primerC, 'Maltodextrin'),
+            formatWeighOption('hbcd', 'c', primerC, 'Cluster Dextrin'),
+            formatWeighOption('rice_cakes', 'c', primerC, 'Reiswaffeln'),
+            formatWeighOption('dates', 'c', primerC, 'Datteln'),
+            formatWeighOption('raisins', 'c', primerC, 'Rosinen'),
+            formatWeighOption('banana', 'c', primerC, 'Banane (geschält)'),
+            formatWeighOption('juice', 'c', primerC, 'Fruchtsaft')
+          ];
+
+      const items = [
+        {
+          id: 'bp_primer',
+          title: 'Pre-Workout Primer (Bus / Auto)',
+          desc: primerDesc,
+          options: primerOptions,
+          accent: 'text-amber-300'
+        },
+        {
+          id: 'bp_intra',
+          title: 'Intra-Workout Shaker (trocken)',
+          desc: 'Ziel 80 g Carbs – im Studio mit 1,5–2 L Wasser und ca. 3 g Salz mischen:',
+          options: [
+            formatWeighOption('malto', 'c', 80, 'Maltodextrin'),
+            formatWeighOption('hbcd', 'c', 80, 'Cluster Dextrin')
+          ],
+          accent: 'text-amber-400'
+        }
+      ];
+
+      if (bridgeAnchor) {
+        const bP = bridgeAnchor.p;
+        const bC = bridgeAnchor.c;
+        items.push({
+          id: 'bp_bridge',
+          title: 'Post-Workout Bridge Shaker (trocken)',
+          desc: `Ziel ${bP} g Protein + ${bC} g Carbs (+ 1 g Salz & 3–5 g Kreatin, mit 500–700 ml Wasser):`,
+          options: [
+            formatWeighOption('soy_iso', 'p', bP, 'Soja-Isolat'),
+            formatWeighOption('pea_rice_iso', 'p', bP, 'Erbsen-Reis-Mix'),
+            formatWeighOption('malto', 'c', bC, 'Maltodextrin'),
+            formatWeighOption('hbcd', 'c', bC, 'Cluster Dextrin'),
+            formatWeighOption('raisins', 'c', bC, 'Rosinen'),
+            formatWeighOption('dates', 'c', bC, 'Datteln')
+          ],
+          accent: 'text-emerald-300'
+        });
+      }
+
+      if (state.mensa !== 'none') {
+        items.push({
+          id: 'bp_patch',
+          title: 'Mensa Protein-Patch Dose (trocken)',
+          desc: state.mensaType === 'grain'
+            ? 'Ziel +22 g Protein (bei Getreide-Mensa ideal Soja- oder Erbsen-Isolat):'
+            : 'Ziel +22 g Protein (bei Hülsenfrucht-Mensa ideal Erbsen-Reis-Mix):',
+          options: [
+            formatWeighOption('soy_iso', 'p', 22, 'Soja-Isolat'),
+            formatWeighOption('pea_rice_iso', 'p', 22, 'Erbsen-Reis-Mix')
+          ],
+          accent: 'text-emerald-400'
+        });
+      }
+
+      if (!state.checkedBackpack) state.checkedBackpack = {};
+      const doneCount = items.filter(it => state.checkedBackpack[it.id]).length;
+      document.getElementById('backpack-badge').textContent = `${doneCount}/${items.length} gepackt`;
+
+      body.innerHTML = items.map(it => {
+        const checked = !!state.checkedBackpack[it.id];
+        const optsHtml = it.options && it.options.length
+          ? `<div class="flex flex-wrap gap-1.5 mt-2">${it.options.map(o => `<span class="px-2 py-0.5 rounded-md bg-slate-800 border border-slate-700/80 text-[11px] font-semibold text-slate-200 tabular-nums">${o}</span>`).join('')}</div>`
+          : '';
+        return `
+          <label class="flex items-start gap-2.5 bg-slate-900/60 border border-slate-700/60 rounded-xl p-2.5 cursor-pointer transition ${checked ? 'opacity-60' : ''}">
+            <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleBackpackCheck('${it.id}')" class="mt-0.5 w-4 h-4 accent-emerald-500 rounded shrink-0" />
+            <div class="flex-1 min-w-0">
+              <div class="font-bold ${it.accent} ${checked ? 'line-through' : ''}">${it.title}</div>
+              <div class="text-[11px] text-slate-300 mt-0.5 leading-relaxed">${it.desc}</div>
+              ${optsHtml}
+            </div>
+          </label>
+        `;
+      }).join('');
+
+      if (backpackOpen) {
+        body.classList.remove('hidden');
+        document.getElementById('backpack-chevron').textContent = '▲';
+      } else {
+        body.classList.add('hidden');
+        document.getElementById('backpack-chevron').textContent = '▼';
+      }
+    }
+
+    function renderTimeline(plan) {
+      const container = document.getElementById('timeline-container');
+      const nowM = timeToMins(getNowTimeStr());
+
+      // Find currently active / next unchecked anchor
+      let activeIdx = plan.anchors.findIndex(a => !state.checkedAnchors[a.id] && a.timeM >= nowM - 35);
+      if (activeIdx === -1) {
+        activeIdx = plan.anchors.findIndex(a => !state.checkedAnchors[a.id]);
+      }
+
+      const jumpBtn = document.getElementById('btn-jump-active');
+      if (activeIdx !== -1 && currentTab === 'heute') {
+        jumpBtn.classList.remove('hidden');
+      } else {
+        jumpBtn.classList.add('hidden');
+      }
+
+      const accentBadge = {
+        emerald: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+        amber: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+        violet: 'bg-violet-500/15 text-violet-300 border-violet-500/30'
+      };
+
+      container.innerHTML = plan.anchors.map((a, idx) => {
+        const isChecked = !!state.checkedAnchors[a.id];
+        const isActive = idx === activeIdx;
+        const isExpanded = expandedAnchors[a.id] !== undefined ? expandedAnchors[a.id] : isActive;
+        const loggedEntries = (state.logs && state.logs[a.id]) ? state.logs[a.id] : [];
+        const loggedTotals = getAnchorLoggedTotals(a.id);
+        const hasLogs = loggedEntries.length > 0;
+        const tipGroups = getTipsForAnchor(a, loggedTotals);
+
+        const pText = hasLogs ? `${Math.round(loggedTotals.p)}/${a.p} g P` : `${a.p} g Protein`;
+        const cText = hasLogs ? `${Math.round(loggedTotals.c)}/${a.c} g C` : `${a.c} g Carbs`;
+        const fatLabel = hasLogs
+          ? `${Math.round(loggedTotals.f)}/${a.fPrefix || ''}${a.f} g F`
+          : `${a.fPrefix || ''}${a.f} g Fett`;
+        const showMensaQuickBtn = state.dayType === 'training' && state.mensa !== 'none' && a.id === 't_2a';
+
+        return `
+          <article id="anchor-${a.id}" data-active="${isActive ? '1' : '0'}" class="anchor-card rounded-2xl border ${isActive ? 'bg-slate-800 border-emerald-500/70 active-glow' : 'bg-slate-800/70 border-slate-700/70'} ${isChecked ? 'opacity-65' : ''}">
+            <div class="p-3.5">
+              ${isActive ? `<div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500 text-slate-950 text-[10px] font-extrabold uppercase tracking-wider mb-2">● JETZT / ALS NÄCHSTES</div>` : ''}
+              <div class="flex items-start justify-between gap-2.5">
+                <div class="flex items-start gap-2.5 flex-1">
+                  <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleAnchorCheck('${a.id}')" class="mt-1 w-5 h-5 accent-emerald-500 rounded cursor-pointer shrink-0" />
+                  <div class="flex-1 min-w-0">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="text-sm font-extrabold text-white tabular-nums">${minsToTime(a.timeM)}</span>
+                      <span class="text-[10px] font-bold px-2 py-0.5 rounded-md border ${accentBadge[a.accent]}">${a.tag}</span>
+                      ${a.fromBackpack ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-slate-900/90 text-slate-300 border border-slate-700">🎒 Rucksack-Box</span>` : ''}
+                    </div>
+                    <h3 class="text-sm font-bold text-slate-100 mt-1 leading-snug ${isChecked ? 'line-through text-slate-400' : ''}">${a.title}</h3>
+                  </div>
+                </div>
+                <button onclick="toggleAnchorExpand('${a.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-900/70 hover:bg-slate-900 text-slate-300 text-[11px] font-semibold border border-slate-700/60 shrink-0">
+                  ${isExpanded ? 'Tipps ▲' : 'Tipps ▼'}
+                </button>
+              </div>
+
+              <!-- Macro Pills (Ist / Soll sobald getrackt) -->
+              <div class="mt-2.5 flex flex-wrap gap-1.5 text-[11px] font-bold tabular-nums">
+                ${hasLogs ? `<span class="px-2 py-0.5 rounded-md bg-white/10 text-white border border-white/20">${Math.round(loggedTotals.kcal)} kcal</span>` : ''}
+                <span class="px-2 py-0.5 rounded-md ${hasLogs && loggedTotals.p >= a.p * 0.9 && a.p > 0 ? 'bg-emerald-500/25 text-emerald-200 border-emerald-400/50' : 'bg-emerald-500/10 text-emerald-300 border-emerald-500/20'} border">${pText}</span>
+                <span class="px-2 py-0.5 rounded-md ${hasLogs && loggedTotals.c >= a.c * 0.9 && a.c > 0 ? 'bg-amber-500/25 text-amber-200 border-amber-400/50' : 'bg-amber-500/10 text-amber-300 border-amber-500/20'} border">${cText}</span>
+                <span class="px-2 py-0.5 rounded-md bg-violet-500/10 text-violet-300 border border-violet-500/20">${fatLabel}</span>
+                ${!hasLogs ? `<span class="px-2 py-0.5 rounded-md bg-slate-900/80 text-slate-300 border border-slate-700/60">${a.fiber} Ballastst.</span>` : ''}
+              </div>
+
+              <!-- Clean Mini-Tip -->
+              <div class="mt-2.5 space-y-1 text-xs text-slate-300 leading-relaxed">
+                ${a.notes.map(n => `<p>${n}</p>`).join('')}
+                ${a.caffeineShort ? `<div class="pt-1 text-[11px] font-semibold text-slate-200">${a.caffeineShort}</div>` : ''}
+              </div>
+
+              <!-- Logged Foods List inside this Anchor -->
+              ${hasLogs ? `
+                <div class="mt-3 pt-2.5 border-t border-slate-700/60 space-y-1.5">
+                  <div class="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    <span>✓ Getrackt</span>
+                    <button onclick="openLibraryPickerModal('${a.id}')" class="text-emerald-400 hover:text-emerald-300 normal-case font-bold">+ Zutat</button>
+                  </div>
+                  ${loggedEntries.map(entry => {
+                    const m = getLogEntryMacros(entry);
+                    const food = entry.custom ? null : FOOD_LIBRARY.find(f => f.id === entry.foodId);
+                    const label = entry.custom ? entry.name : (food ? food.name : 'Zutat');
+                    const qtyStr = entry.custom ? 'Schätzung' : `${entry.grams} ${food ? food.unit : 'g'}`;
+                    return `
+                      <div class="flex items-center justify-between gap-2 bg-slate-900/75 border border-slate-700/60 rounded-xl px-2.5 py-2 text-xs">
+                        <button ${entry.custom ? '' : `onclick="openLogModal('${a.id}', '${entry.foodId}', '${entry.uid}')"`} class="flex-1 text-left min-w-0 ${entry.custom ? 'cursor-default' : 'hover:opacity-80'}">
+                          <div class="flex items-center gap-1.5">
+                            <span class="font-semibold text-slate-100 truncate">${label}</span>
+                            <span class="text-[10px] font-bold text-emerald-300 shrink-0">${qtyStr}</span>
+                          </div>
+                          <div class="text-[10px] text-slate-400 tabular-nums mt-0.5">${m.kcal} kcal · P ${Math.round(m.p)} g · C ${Math.round(m.c)} g · F ${Math.round(m.f)} g</div>
+                        </button>
+                        <button onclick="deleteLogEntry('${a.id}', '${entry.uid}')" title="Entfernen" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-red-500/20 hover:text-red-300 text-slate-400 text-xs font-bold flex items-center justify-center shrink-0 transition">✕</button>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              ` : ''}
+            </div>
+
+            <!-- Expandable Food Tips -->
+            ${isExpanded ? `
+              <div class="border-t border-slate-700/70 bg-slate-900/50 p-3.5 rounded-b-2xl space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">🍽️ Passende Lebensmittel</span>
+                  <button onclick="openLibraryPickerModal('${a.id}')" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 transition">
+                    + Andere Zutat
+                  </button>
+                </div>
+
+                ${showMensaQuickBtn ? `
+                  <button onclick="logMensaEstimate('${a.id}')" class="w-full py-2 px-3 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-200 text-xs font-bold flex items-center justify-between transition">
+                    <span>🍽️ Mensa-Portion (${state.mensa}) schätzen &amp; loggen</span>
+                    <span class="text-[10px] px-2 py-0.5 rounded-md bg-amber-500/20">+ Log</span>
+                  </button>
+                ` : ''}
+
+                ${tipGroups.map(g => `
+                  <div class="space-y-1.5">
+                    <div class="flex items-center justify-between">
+                      <span class="text-[11px] font-bold ${g.color}">${g.label}</span>
+                      ${g.statusHint ? `<span class="text-[10px] font-semibold text-slate-400">${g.statusHint}</span>` : ''}
+                    </div>
+                    <div class="space-y-1.5">
+                      ${g.items.map(it => `
+                        <div class="bg-slate-800/90 border border-slate-700/60 rounded-xl p-2.5 text-xs flex items-center justify-between gap-2.5">
+                          <div class="flex-1 min-w-0">
+                            <div class="font-bold text-white leading-snug">${it.name}</div>
+                            ${it.calcStr ? `<div class="text-[11px] font-semibold text-emerald-300 mt-0.5">${it.calcStr}</div>` : ''}
+                            <div class="text-[11px] text-slate-400 mt-0.5 leading-snug">${it.note}</div>
+                          </div>
+                          <button onclick="openLogModal('${a.id}', '${it.id}', null, ${it.suggestedGrams})" class="px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500 hover:text-slate-950 text-emerald-300 border border-emerald-500/35 text-xs font-extrabold shrink-0 transition">
+                            + Log
+                          </button>
+                        </div>
+                      `).join('')}
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            ` : ''}
+          </article>
+        `;
+      }).join('');
+    }
+
+    function renderSupplements() {
+      const list = document.getElementById('supps-list');
+      const done = SUPPLEMENTS_DATA.filter(s => state.checkedSupps[s.id]).length;
+      document.getElementById('supp-progress-badge').textContent = `${done}/${SUPPLEMENTS_DATA.length}`;
+
+      const badgeColors = {
+        emerald: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+        sky: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
+        amber: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+        violet: 'bg-violet-500/15 text-violet-300 border-violet-500/30',
+        slate: 'bg-slate-700/60 text-slate-300 border-slate-600'
+      };
+
+      list.innerHTML = SUPPLEMENTS_DATA.map(s => {
+        const checked = !!state.checkedSupps[s.id];
+        return `
+          <label class="flex items-start gap-3 bg-slate-800/80 border border-slate-700/70 rounded-2xl p-3.5 cursor-pointer transition ${checked ? 'opacity-60' : ''}">
+            <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleSuppCheck('${s.id}')" class="mt-0.5 w-5 h-5 accent-emerald-500 rounded shrink-0" />
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-sm font-bold text-white ${checked ? 'line-through text-slate-400' : ''}">${s.name}</span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-md border ${badgeColors[s.color]} shrink-0">${s.badge}</span>
+              </div>
+              <div class="text-xs font-semibold text-emerald-300 mt-0.5">${s.dose}</div>
+              <div class="text-[11px] text-amber-300/90 mt-0.5">⏰ ${s.timing}</div>
+              <div class="text-[11px] text-slate-400 mt-1 leading-relaxed">${s.desc}</div>
+            </div>
+          </label>
+        `;
+      }).join('');
+    }
+
+    function renderLibrary() {
+      const cats = [
+        { k: 'ALL', l: 'Alle' },
+        { k: 'A', l: 'A · Proteine' },
+        { k: 'B', l: 'B · Schnelle KH' },
+        { k: 'C', l: 'C · Komplexe KH' },
+        { k: 'D', l: 'D · Fette' },
+        { k: 'E', l: 'E · Transport' }
+      ];
+      document.getElementById('bib-filters').innerHTML = cats.map(c => `
+        <button onclick="setBibCat('${c.k}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap border transition ${currentBibCat === c.k ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300' : 'bg-slate-800 border-slate-700 text-slate-400'}">
+          ${c.l}
+        </button>
+      `).join('');
+
+      const q = (document.getElementById('bib-search').value || '').toLowerCase().trim();
+      const filtered = FOOD_LIBRARY.filter(i => {
+        if (currentBibCat !== 'ALL' && i.cat !== currentBibCat) return false;
+        if (!q) return true;
+        return i.name.toLowerCase().includes(q) || i.note.toLowerCase().includes(q);
+      });
+
+      const list = document.getElementById('bib-list');
+      if (!filtered.length) {
+        list.innerHTML = `<div class="text-center text-xs text-slate-400 py-8">Keine Zutat gefunden.</div>`;
+        return;
+      }
+
+      list.innerHTML = filtered.map(i => `
+        <div class="bg-slate-800/80 border border-slate-700/70 rounded-2xl p-3.5 space-y-1.5">
+          <div class="flex items-start justify-between gap-2">
+            <div class="text-sm font-bold text-white">${i.name}</div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-900 text-slate-300 border border-slate-700">Kat. ${i.cat}</span>
+              <button onclick="openLogModalFromLibrary('${i.id}')" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500 hover:text-slate-950 text-emerald-300 border border-emerald-500/35 transition">+ Tracken</button>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-1.5 text-[11px] font-semibold">
+            <span class="text-emerald-300">P: ${i.p} g</span>
+            <span class="text-slate-600">·</span>
+            <span class="text-amber-300">KH: ${i.c} g</span>
+            <span class="text-slate-600">·</span>
+            <span class="text-violet-300">F: ${i.f} g</span>
+            ${i.leu ? `<span class="text-slate-600">·</span><span class="text-sky-300">Leucin: ${i.leu} g</span>` : ''}
+            <span class="text-slate-500 text-[10px] ml-auto">je 100 ${i.unit}</span>
+          </div>
+          <p class="text-xs text-slate-400 leading-relaxed">${i.note}</p>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 6. INTERACTIONS & HANDLERS (INKL. KALORIEN- & MAKRO-TRACKER)
+    // =========================================================================
+    function getActiveAnchorId(plan) {
+      const nowM = timeToMins(getNowTimeStr());
+      let a = plan.anchors.find(x => !state.checkedAnchors[x.id] && x.timeM >= nowM - 35);
+      if (!a) a = plan.anchors.find(x => !state.checkedAnchors[x.id]);
+      if (!a) a = plan.anchors[0];
+      return a ? a.id : null;
+    }
+
+    function populateAnchorSelect(selectId, selectedId) {
+      const plan = buildPlan(state);
+      const sel = document.getElementById(selectId);
+      sel.innerHTML = plan.anchors.map(a =>
+        `<option value="${a.id}" ${a.id === selectedId ? 'selected' : ''}>${minsToTime(a.timeM)} · ${a.title}</option>`
+      ).join('');
+    }
+
+    function openLibraryPickerModal(anchorId) {
+      const plan = buildPlan(state);
+      const targetAnchorId = anchorId || getActiveAnchorId(plan);
+      logModalState = {
+        mode: 'picker',
+        anchorId: targetAnchorId,
+        foodId: null,
+        editUid: null,
+        grams: 100,
+        recommendedGrams: null,
+        cameFromPicker: false
+      };
+
+      document.getElementById('log-modal-title').textContent = 'Zutat aus Bibliothek wählen';
+      document.getElementById('log-modal-sub').textContent = 'Alle Zutaten aus deinem Blueprint';
+      populateAnchorSelect('picker-anchor-select', targetAnchorId);
+      document.getElementById('picker-search').value = '';
+      document.getElementById('log-picker-view').classList.remove('hidden');
+      document.getElementById('log-amount-view').classList.add('hidden');
+      document.getElementById('log-modal').classList.remove('hidden');
+      renderPickerList();
+    }
+
+    function renderPickerList() {
+      const q = (document.getElementById('picker-search').value || '').toLowerCase().trim();
+      const filtered = FOOD_LIBRARY.filter(i =>
+        !q || i.name.toLowerCase().includes(q) || i.note.toLowerCase().includes(q)
+      );
+      const list = document.getElementById('picker-list');
+      if (!filtered.length) {
+        list.innerHTML = `<div class="text-center text-xs text-slate-400 py-6">Keine Zutat gefunden.</div>`;
+        return;
+      }
+      list.innerHTML = filtered.map(i => {
+        const m100 = getFoodMacros(i, 100);
+        return `
+          <button onclick="selectFoodFromPicker('${i.id}')" class="w-full text-left bg-slate-900/75 hover:bg-slate-900 border border-slate-700/70 rounded-xl p-2.5 flex items-center justify-between gap-2 transition">
+            <div class="min-w-0">
+              <div class="text-xs font-bold text-white truncate">${i.name}</div>
+              <div class="text-[10px] text-slate-400 mt-0.5 tabular-nums">je 100 ${i.unit}: ${m100.kcal} kcal · P ${i.p}g · C ${i.c}g · F ${i.f}g</div>
+            </div>
+            <span class="text-xs font-bold text-emerald-300 shrink-0">Wählen →</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectFoodFromPicker(foodId) {
+      openLogModal(logModalState.anchorId, foodId, null, null, true);
+    }
+
+    function openLogModalFromLibrary(foodId) {
+      const plan = buildPlan(state);
+      openLogModal(getActiveAnchorId(plan), foodId, null, null, false);
+    }
+
+    function openLogModal(anchorId, foodId, editUid, suggestedGrams, cameFromPicker) {
+      const food = FOOD_LIBRARY.find(i => i.id === foodId);
+      if (!food) return;
+      const plan = buildPlan(state);
+      const targetAnchorId = anchorId || getActiveAnchorId(plan);
+
+      let initialGrams = suggestedGrams || food.defaultGrams || 100;
+      if (editUid && state.logs && state.logs[targetAnchorId]) {
+        const existing = state.logs[targetAnchorId].find(e => e.uid === editUid);
+        if (existing) initialGrams = existing.grams;
+      } else if (!suggestedGrams) {
+        // Compute smart default based on remaining macro in this anchor
+        const anchor = plan.anchors.find(a => a.id === targetAnchorId);
+        if (anchor && !food.defaultGrams) {
+          const logged = getAnchorLoggedTotals(targetAnchorId);
+          const field = food.cat === 'A' ? 'p' : (food.cat === 'D' ? 'f' : 'c');
+          const rem = Math.max(0, anchor[field] - logged[field]);
+          if (rem > 0 && food[field] > 0) {
+            initialGrams = Math.max(10, Math.round((rem / food[field]) * 100));
+          }
+        }
+      }
+
+      logModalState = {
+        mode: 'amount',
+        anchorId: targetAnchorId,
+        foodId,
+        editUid: editUid || null,
+        grams: initialGrams,
+        recommendedGrams: suggestedGrams || initialGrams,
+        cameFromPicker: !!cameFromPicker
+      };
+
+      document.getElementById('log-modal-title').textContent = food.name;
+      document.getElementById('log-modal-sub').textContent = editUid ? 'Getrackte Menge anpassen' : 'Menge eingeben oder anpassen';
+      document.getElementById('log-unit-label').textContent = food.unit;
+      document.getElementById('log-amount-input').value = initialGrams;
+      document.getElementById('btn-log-back').textContent = cameFromPicker ? '← Zurück' : 'Abbrechen';
+
+      populateAnchorSelect('log-anchor-select', targetAnchorId);
+
+      // Fill remaining button if useful
+      const fillBtn = document.getElementById('btn-fill-remaining');
+      if (suggestedGrams && !editUid) {
+        fillBtn.classList.remove('hidden');
+        fillBtn.textContent = `Empfohlen: ${suggestedGrams} ${food.unit}`;
+      } else {
+        fillBtn.classList.add('hidden');
+      }
+
+      // Quick preset buttons (pieces if available, otherwise sensible grams/ml)
+      const presetsWrap = document.getElementById('log-quick-presets');
+      let presets = [];
+      if (food.pieceLabel && food.pieceGrams) {
+        presets = [1, 2, 3, 4, 6].map(n => ({
+          label: `${n} ${food.pieceLabel}`,
+          val: n * food.pieceGrams
+        }));
+      } else if (food.id === 'huel_black') {
+        presets = [
+          { label: '45 g (½)', val: 45 },
+          { label: '90 g (1 Port.)', val: 90 }
+        ];
+      } else if (food.cat === 'D') {
+        presets = [10, 15, 20, 30, 50].map(v => ({ label: `${v} ${food.unit}`, val: v }));
+      } else if (food.unit === 'ml') {
+        presets = [200, 250, 300, 400, 500].map(v => ({ label: `${v} ml`, val: v }));
+      } else {
+        presets = [25, 40, 50, 100, 150, 200].map(v => ({ label: `${v} g`, val: v }));
+      }
+      presetsWrap.innerHTML = presets.map(p =>
+        `<button onclick="setLogAmount(${p.val})" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-semibold text-slate-200 transition">${p.label}</button>`
+      ).join('');
+
+      document.getElementById('log-picker-view').classList.add('hidden');
+      document.getElementById('log-amount-view').classList.remove('hidden');
+      document.getElementById('log-modal').classList.remove('hidden');
+      updateLogPreview();
+    }
+
+    function onLogAmountInput(val) {
+      logModalState.grams = Math.max(0, Number(val) || 0);
+      updateLogPreview();
+    }
+
+    function adjustLogAmount(delta) {
+      const next = Math.max(1, Math.round((Number(logModalState.grams) || 0) + delta));
+      setLogAmount(next);
+    }
+
+    function setLogAmount(val) {
+      logModalState.grams = Math.max(1, Math.round(val));
+      document.getElementById('log-amount-input').value = logModalState.grams;
+      updateLogPreview();
+    }
+
+    function applyRecommendedAmount() {
+      if (logModalState.recommendedGrams) {
+        setLogAmount(logModalState.recommendedGrams);
+      }
+    }
+
+    function updateLogPreview() {
+      const food = FOOD_LIBRARY.find(i => i.id === logModalState.foodId);
+      if (!food) return;
+      const m = getFoodMacros(food, logModalState.grams);
+      document.getElementById('prev-kcal').textContent = m.kcal;
+      document.getElementById('prev-p').textContent = `${m.p} g`;
+      document.getElementById('prev-c').textContent = `${m.c} g`;
+      document.getElementById('prev-f').textContent = `${m.f} g`;
+    }
+
+    function saveLogEntry() {
+      if (!logModalState.anchorId || !logModalState.foodId || logModalState.grams <= 0) return;
+      if (!state.logs) state.logs = {};
+
+      // If editing and anchor was changed, remove from old anchor first
+      if (logModalState.editUid) {
+        Object.keys(state.logs).forEach(aid => {
+          state.logs[aid] = (state.logs[aid] || []).filter(e => e.uid !== logModalState.editUid);
+        });
+      }
+
+      if (!state.logs[logModalState.anchorId]) state.logs[logModalState.anchorId] = [];
+      state.logs[logModalState.anchorId].push({
+        uid: logModalState.editUid || ('log_' + Date.now() + '_' + Math.floor(Math.random() * 1000)),
+        foodId: logModalState.foodId,
+        grams: Math.round(logModalState.grams)
+      });
+
+      saveState();
+      closeLogModal();
+      renderAll();
+    }
+
+    function logMensaEstimate(anchorId) {
+      const est = MENSA_ESTIMATES[state.mensa];
+      if (!est) return;
+      if (!state.logs) state.logs = {};
+      if (!state.logs[anchorId]) state.logs[anchorId] = [];
+      state.logs[anchorId].push({
+        uid: 'mensa_' + Date.now(),
+        custom: true,
+        name: est.name,
+        p: est.p,
+        c: est.c,
+        f: est.f,
+        kcal: est.kcal
+      });
+      saveState();
+      renderAll();
+    }
+
+    function deleteLogEntry(anchorId, uid) {
+      if (!state.logs || !state.logs[anchorId]) return;
+      state.logs[anchorId] = state.logs[anchorId].filter(e => e.uid !== uid);
+      saveState();
+      renderAll();
+    }
+
+    function backToPickerOrClose() {
+      if (logModalState.cameFromPicker) {
+        openLibraryPickerModal(logModalState.anchorId);
+      } else {
+        closeLogModal();
+      }
+    }
+
+    function closeLogModal() {
+      document.getElementById('log-modal').classList.add('hidden');
+    }
+
+    function updateField(key, val) {
+      state[key] = val;
+      saveState();
+      renderAll();
+    }
+
+    function setDayType(t) {
+      state.dayType = t;
+      saveState();
+      renderAll();
+    }
+
+    function setWorkoutStart(t) {
+      state.workoutStart = t;
+      saveState();
+      renderAll();
+    }
+
+    function toggleSetup(forceCollapse) {
+      state.setupCollapsed = typeof forceCollapse === 'boolean' ? forceCollapse : !state.setupCollapsed;
+      saveState();
+      renderAll();
+    }
+
+    function toggleBackpack() {
+      backpackOpen = !backpackOpen;
+      renderAll();
+    }
+
+    function toggleBackpackCheck(id) {
+      if (!state.checkedBackpack) state.checkedBackpack = {};
+      state.checkedBackpack[id] = !state.checkedBackpack[id];
+      saveState();
+      renderAll();
+    }
+
+    function toggleAnchorCheck(id) {
+      state.checkedAnchors[id] = !state.checkedAnchors[id];
+      saveState();
+      renderAll();
+    }
+
+    function toggleAnchorExpand(id) {
+      const el = document.getElementById('anchor-' + id);
+      const wasActive = el && el.getAttribute('data-active') === '1';
+      const current = expandedAnchors[id] !== undefined ? expandedAnchors[id] : wasActive;
+      expandedAnchors[id] = !current;
+      renderAll();
+    }
+
+    function toggleSuppCheck(id) {
+      state.checkedSupps[id] = !state.checkedSupps[id];
+      saveState();
+      renderSupplements();
+    }
+
+    function setBibCat(c) {
+      currentBibCat = c;
+      renderLibrary();
+    }
+
+    function scrollToActiveAnchor() {
+      const activeEl = document.querySelector('[data-active="1"]');
+      if (activeEl) {
+        activeEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      ['heute', 'supps', 'bib'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+        const navBtn = document.getElementById('nav-' + t);
+        if (t === tab) {
+          navBtn.className = 'flex flex-col items-center justify-center py-1.5 rounded-xl bg-emerald-500/15 text-emerald-400 transition';
+        } else {
+          navBtn.className = 'flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-slate-200 transition';
+        }
+      });
+      document.getElementById('macro-header-bar').classList.toggle('hidden', tab !== 'heute');
+      if (tab === 'heute') renderAll();
+    }
+
+    function openResetModal() {
+      document.getElementById('reset-modal').classList.remove('hidden');
+    }
+
+    function closeResetModal() {
+      document.getElementById('reset-modal').classList.add('hidden');
+    }
+
+    function confirmResetDay() {
+      state.date = getTodayStr();
+      state.wakeTime = getNowTimeStr();
+      state.setupCollapsed = false;
+      state.checkedAnchors = {};
+      state.checkedBackpack = {};
+      state.logs = {};
+      expandedAnchors = {};
+      saveState();
+      closeResetModal();
+      switchTab('heute');
+      renderAll();
+    }
+
+    // INIT
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      switchTab('heute');
+      renderAll();
+    });
+  </script>
+</body>
+</html>
